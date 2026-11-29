@@ -1,0 +1,14 @@
+[package]
+name = "qc-proto"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+bytes.workspace = true
+prost = "0.13"
+prost-reflect = "0.14"
+quick-xml = "0.37"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

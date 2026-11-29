@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/qc-proto",
+    "crates/qc-hid",
+    "crates/qc-audio",
+    "crates/cortex-mcp",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+anyhow = "1"
+bytes = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"

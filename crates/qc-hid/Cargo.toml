@@ -1,0 +1,16 @@
+[package]
+name = "qc-hid"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+qc-proto = { path = "../qc-proto" }
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+io-kit-sys = "0.4"
