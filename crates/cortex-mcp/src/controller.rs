@@ -88,8 +88,8 @@ pub struct ControllerConfig {
 impl Default for ControllerConfig {
     fn default() -> Self {
         Self {
-            request_timeout: Duration::from_millis(5000),
-            preset_read_timeout: Duration::from_millis(5000),
+            request_timeout: Duration::from_millis(10000),
+            preset_read_timeout: Duration::from_millis(10000),
             model_preset_timeout: Duration::from_millis(15000),
             directory_max_timeout: Duration::from_millis(25000),
             directory_quiet_timeout: Duration::from_millis(1200),
@@ -3067,12 +3067,19 @@ impl QcController {
             let max_deadline = Instant::now() + self.inner.config.directory_max_timeout;
             let mut last_rx = Instant::now();
 
+            let first_msg_timeout = self
+                .inner
+                .config
+                .request_timeout
+                .min(self.inner.config.directory_max_timeout);
+
             while Instant::now() < max_deadline {
-                let quiet_left = self
-                    .inner
-                    .config
-                    .directory_quiet_timeout
-                    .saturating_sub(last_rx.elapsed());
+                let quiet_limit = if file_msgs.is_empty() {
+                    first_msg_timeout
+                } else {
+                    self.inner.config.directory_quiet_timeout
+                };
+                let quiet_left = quiet_limit.saturating_sub(last_rx.elapsed());
                 let wait_dur = quiet_left
                     .min(max_deadline.saturating_duration_since(Instant::now()))
                     .max(Duration::from_millis(5));
@@ -3089,12 +3096,7 @@ impl QcController {
                     }
                     Ok(Ok(_)) => continue,
                     _ => {
-                        if !file_msgs.is_empty()
-                            && last_rx.elapsed() >= self.inner.config.directory_quiet_timeout
-                        {
-                            break;
-                        }
-                        if last_rx.elapsed() >= self.inner.config.directory_quiet_timeout {
+                        if last_rx.elapsed() >= quiet_limit {
                             break;
                         }
                     }
