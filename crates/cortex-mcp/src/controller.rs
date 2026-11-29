@@ -88,7 +88,7 @@ pub struct ControllerConfig {
 impl Default for ControllerConfig {
     fn default() -> Self {
         Self {
-            request_timeout: Duration::from_millis(2500),
+            request_timeout: Duration::from_millis(5000),
             preset_read_timeout: Duration::from_millis(5000),
             model_preset_timeout: Duration::from_millis(15000),
             directory_max_timeout: Duration::from_millis(25000),
@@ -504,32 +504,59 @@ impl QcController {
         // and automatically re-opens + re-handshakes if the handle was stale/wedged.
         let mut dev_info = self.inner.session.connect().await?;
 
-        let version_reply = match self
-            .request_json_inner(
-                "Version",
-                json!({ "action": "READ" }),
-                self.inner.config.request_timeout,
-                false,
-                false,
-            )
+        // If the handshake already captured a `Version` reply (in `broadcasts` or `stats.firmware_version`),
+        // reuse it directly rather than issuing a redundant `Version` READ while the device is flushing
+        // initial state subscriptions.
+        let mut version_reply = None;
+        if let Ok(ver_frames) = self
+            .inner
+            .session
+            .drain_broadcasts(Some(qc_hid::CMD_VERSION))
             .await
+            && let Some(last) = ver_frames.last()
+            && let Ok(decoded) = self
+                .decode_envelope_json(last.command_id, &last.raw_frame, false)
+                .await
         {
-            Ok(v) => Some(v),
-            Err(_) => {
-                // Handle wedged right after open: force an explicit `HidSession::reconnect()` once.
-                dev_info = self.inner.session.reconnect().await?;
-                let v2 = self
-                    .request_json_inner(
-                        "Version",
-                        json!({ "action": "READ" }),
-                        self.inner.config.request_timeout,
-                        false,
-                        false,
-                    )
-                    .await?;
-                Some(v2)
-            }
-        };
+            version_reply = Some(decoded);
+        }
+        let has_handshake_fw = self
+            .inner
+            .session
+            .stats()
+            .await
+            .ok()
+            .and_then(|s| s.firmware_version)
+            .is_some();
+
+        if version_reply.is_none() && !has_handshake_fw {
+            version_reply = match self
+                .request_json_inner(
+                    "Version",
+                    json!({ "action": "READ" }),
+                    self.inner.config.request_timeout,
+                    false,
+                    false,
+                )
+                .await
+            {
+                Ok(v) => Some(v),
+                Err(_) => {
+                    // Handle wedged right after open: force an explicit `HidSession::reconnect()` once.
+                    dev_info = self.inner.session.reconnect().await?;
+                    let v2 = self
+                        .request_json_inner(
+                            "Version",
+                            json!({ "action": "READ" }),
+                            self.inner.config.request_timeout,
+                            false,
+                            false,
+                        )
+                        .await?;
+                    Some(v2)
+                }
+            };
+        }
 
         let identity = self.apply_version_reply(version_reply).await;
         let _ = self.complete_pending_recovery_if_online().await;

@@ -159,11 +159,11 @@ impl Default for SessionConfig {
             session_id: DEFAULT_SESSION_ID.to_owned(),
             owns_session: true,
             handshake: HandshakeMode::default(),
-            handshake_version_timeout: Duration::from_millis(150),
+            handshake_version_timeout: Duration::from_millis(1500),
             heartbeat_interval: DEFAULT_HEARTBEAT_INTERVAL,
             max_missed_heartbeats: 1,
             inbound_watchdog_timeout: None,
-            liveness_probe_timeout: Duration::from_millis(400),
+            liveness_probe_timeout: Duration::from_millis(1500),
             probe_version_on_connect: None,
             reconnect_on_request_timeout: true,
             default_request_timeout: DEFAULT_REQUEST_TIMEOUT,
@@ -792,6 +792,11 @@ impl SessionActor {
     }
 
     fn write_wire_message(&mut self, wire_message: &[u8]) -> HidResult<()> {
+        trace!(
+            len = wire_message.len(),
+            hex = %wire_message.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(""),
+            "write_wire_message"
+        );
         let reports = self.codec.message_to_reports(wire_message);
         for rpt in reports {
             if let Err(err) = self.io.write_report(REPORT_HOST_TO_QC, &rpt) {
@@ -857,6 +862,7 @@ impl SessionActor {
                             && let Some(fw) = extract_version_firmware(&env.payload)
                         {
                             detected_fw = Some(fw);
+                            self.push_broadcast(env);
                         }
                     }
                 }
