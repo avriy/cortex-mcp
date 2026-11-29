@@ -12,10 +12,10 @@ use crate::error::{McpAppError, McpResult};
 use crate::preset::{ModeInput, PresetBuildSpec, PresetEditOp, SceneInput};
 
 // ============================================================================
-// 1. `qc_device`
+// 1. `cortex_device`
 // ============================================================================
 
-/// Actions supported by the `qc_device` tool.
+/// Actions supported by the `cortex_device` tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum QcDeviceAction {
@@ -26,7 +26,7 @@ pub enum QcDeviceAction {
     SetVolume,
 }
 
-/// Request payload for `qc_device`.
+/// Request payload for `cortex_device`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct QcDeviceRequest {
     /// Action to perform: `"connect" | "disconnect" | "status" | "set_mode" | "set_volume"`.
@@ -46,10 +46,10 @@ pub struct QcDeviceRequest {
 }
 
 // ============================================================================
-// 2. `qc_preset_nav`
+// 2. `cortex_preset_nav`
 // ============================================================================
 
-/// Actions supported by the `qc_preset_nav` tool.
+/// Actions supported by the `cortex_preset_nav` tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum QcPresetNavAction {
@@ -62,7 +62,7 @@ pub enum QcPresetNavAction {
     Clear,
 }
 
-/// Request payload for `qc_preset_nav`.
+/// Request payload for `cortex_preset_nav`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct QcPresetNavRequest {
     /// Action to perform: `"load" | "recall" | "save" | "save_as" | "switch_scene" | "list_empty" | "clear"`.
@@ -92,10 +92,10 @@ pub struct QcPresetNavRequest {
 }
 
 // ============================================================================
-// 3. `qc_preset`
+// 3. `cortex_preset`
 // ============================================================================
 
-/// Actions supported by the `qc_preset` tool.
+/// Actions supported by the `cortex_preset` tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum QcPresetAction {
@@ -104,7 +104,7 @@ pub enum QcPresetAction {
     Edit,
 }
 
-/// Request payload for `qc_preset`.
+/// Request payload for `cortex_preset`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct QcPresetRequest {
     /// Action to perform: `"get" | "build" | "edit"`.
@@ -124,10 +124,10 @@ pub struct QcPresetRequest {
 }
 
 // ============================================================================
-// 4. `qc_catalog`
+// 4. `cortex_catalog`
 // ============================================================================
 
-/// Actions supported by the `qc_catalog` tool.
+/// Actions supported by the `cortex_catalog` tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum QcCatalogAction {
@@ -142,7 +142,7 @@ pub enum QcCatalogAction {
     LoadSettingsPreset,
 }
 
-/// Request payload for `qc_catalog`.
+/// Request payload for `cortex_catalog`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct QcCatalogRequest {
     /// Action to perform.
@@ -182,10 +182,10 @@ pub struct QcCatalogRequest {
 }
 
 // ============================================================================
-// 5. `qc_io`
+// 5. `cortex_io`
 // ============================================================================
 
-/// Actions supported by the `qc_io` tool.
+/// Actions supported by the `cortex_io` tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum QcIoAction {
@@ -225,7 +225,7 @@ impl GlobalEqParamEntry {
     }
 }
 
-/// Request payload for `qc_io`.
+/// Request payload for `cortex_io`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct QcIoRequest {
     /// Action to perform: `"get" | "set_port" | "set_global_eq"`.
@@ -255,10 +255,10 @@ pub struct QcIoRequest {
 }
 
 // ============================================================================
-// 6. `qc_audio`
+// 6. `cortex_audio`
 // ============================================================================
 
-/// Actions supported by the `qc_audio` tool.
+/// Actions supported by the `cortex_audio` tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum QcAudioAction {
@@ -269,7 +269,7 @@ pub enum QcAudioAction {
     Level,
 }
 
-/// Sub-actions for `qc_audio` when `action = "sample"`.
+/// Sub-actions for `cortex_audio` when `action = "sample"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum QcSampleAction {
@@ -290,7 +290,7 @@ impl QcSampleAction {
     }
 }
 
-/// Request payload for `qc_audio`.
+/// Request payload for `cortex_audio`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct QcAudioRequest {
     /// Action to perform: `"devices" | "sample" | "measure" | "compare" | "level"`.

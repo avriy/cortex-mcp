@@ -1,5 +1,5 @@
 //! `rmcp` 0.1.5 MCP server implementation exposing the 6 consolidated Quad Cortex tools
-//! (`qc_device`, `qc_preset_nav`, `qc_preset`, `qc_catalog`, `qc_io`, `qc_audio`) and
+//! (`cortex_device`, `cortex_preset_nav`, `cortex_preset`, `cortex_catalog`, `cortex_io`, `cortex_audio`) and
 //! signal/EOF-resilient stdio lifecycle management.
 
 use std::future::Future;
@@ -21,12 +21,12 @@ use crate::tools::{
 
 const SERVER_INSTRUCTIONS: &str = "\
 Controls a Neural DSP Quad Cortex over USB-HID and CoreAudio via 6 consolidated, resilient tools:
-1. `qc_device`: connect, disconnect, status (connection + firmware + CPU + meters + tempo + mode + position), set_mode, set_volume.
-2. `qc_preset_nav`: load, recall, save, save_as (clobber-guarded), switch_scene, list_empty, clear.
-3. `qc_preset`: get, build (declarative rig spec), edit (atomic batched edits with snapshot rollback on fault/disconnect).
-4. `qc_catalog`: search & summary (embedded 633-model catalog + on-device presets/IRs/captures), favorites, CorOS 4.1+ device_presets & settings_presets.
-5. `qc_io`: get, set_port (minimal single-field hardware I/O updates), set_global_eq.
-6. `qc_audio`: devices, sample (arm/status/stop/discard bounded DI capture), measure (BS.1770 LUFS), compare (9-band spectrum + verdict), level (auto-leveling with -1.0 dBTP true-peak guard).";
+1. `cortex_device`: connect, disconnect, status (connection + firmware + CPU + meters + tempo + mode + position), set_mode, set_volume.
+2. `cortex_preset_nav`: load, recall, save, save_as (clobber-guarded), switch_scene, list_empty, clear.
+3. `cortex_preset`: get, build (declarative rig spec), edit (atomic batched edits with snapshot rollback on fault/disconnect).
+4. `cortex_catalog`: search & summary (embedded 633-model catalog + on-device presets/IRs/captures), favorites, CorOS 4.1+ device_presets & settings_presets.
+5. `cortex_io`: get, set_port (minimal single-field hardware I/O updates), set_global_eq.
+6. `cortex_audio`: devices, sample (arm/status/stop/discard bounded DI capture), measure (BS.1770 LUFS), compare (9-band spectrum + verdict), level (auto-leveling with -1.0 dBTP true-peak guard).";
 
 /// Resilient Quad Cortex MCP server handler (`rmcp` 0.1.5).
 #[derive(Clone)]
@@ -61,10 +61,10 @@ impl CortexMcpServer {
 #[tool(tool_box)]
 impl CortexMcpServer {
     #[tool(
-        name = "qc_device",
+        name = "cortex_device",
         description = "Manage Quad Cortex USB-HID connection (`connect`, `disconnect`), read consolidated `status` (connection state, firmware/device info, DSP CPU load, output meters, tempo, performance mode, and active preset slot), or update `set_mode` / `set_volume`."
     )]
-    pub async fn qc_device(
+    pub async fn cortex_device(
         &self,
         #[tool(aggr)] req: QcDeviceRequest,
     ) -> Result<CallToolResult, rmcp::Error> {
@@ -94,10 +94,10 @@ impl CortexMcpServer {
     }
 
     #[tool(
-        name = "qc_preset_nav",
+        name = "cortex_preset_nav",
         description = "Navigate and persist Quad Cortex presets and scenes: `load`, `recall`, `save` (File CREATE), `save_as` (clobber-guarded), `switch_scene` (0-7 / A-H), `list_empty` (safe Unsaved slots), and `clear`."
     )]
-    pub async fn qc_preset_nav(
+    pub async fn cortex_preset_nav(
         &self,
         #[tool(aggr)] req: QcPresetNavRequest,
     ) -> Result<CallToolResult, rmcp::Error> {
@@ -176,10 +176,10 @@ impl CortexMcpServer {
     }
 
     #[tool(
-        name = "qc_preset",
+        name = "cortex_preset",
         description = "Inspect (`get`), declaratively construct (`build`), or atomically modify (`edit`) the Quad Cortex signal-chain grid (blocks, Neural Captures, IRs, splits, mixer, lane routing/output, parameters, per-scene parameters, bypass, stomps, and expression pedals) with automatic rollback on partial failure."
     )]
-    pub async fn qc_preset(
+    pub async fn cortex_preset(
         &self,
         #[tool(aggr)] req: QcPresetRequest,
     ) -> Result<CallToolResult, rmcp::Error> {
@@ -218,10 +218,10 @@ impl CortexMcpServer {
     }
 
     #[tool(
-        name = "qc_catalog",
+        name = "cortex_catalog",
         description = "Search and inspect the 633-device virtual model catalog and on-device directory (`search`, `summary`), `favorites`/recents, and CorOS 4.1+ `device_presets` (`load_device_preset`, `save_device_preset`, `delete_device_preset`) and global `settings_presets` (`load_settings_preset`)."
     )]
-    pub async fn qc_catalog(
+    pub async fn cortex_catalog(
         &self,
         #[tool(aggr)] req: QcCatalogRequest,
     ) -> Result<CallToolResult, rmcp::Error> {
@@ -318,10 +318,10 @@ impl CortexMcpServer {
     }
 
     #[tool(
-        name = "qc_io",
+        name = "cortex_io",
         description = "Read and configure Quad Cortex global hardware I/O settings (`get`, `set_port`) and 5-band Global EQ (`set_global_eq`)."
     )]
-    pub async fn qc_io(
+    pub async fn cortex_io(
         &self,
         #[tool(aggr)] req: QcIoRequest,
     ) -> Result<CallToolResult, rmcp::Error> {
@@ -369,10 +369,10 @@ impl CortexMcpServer {
     }
 
     #[tool(
-        name = "qc_audio",
+        name = "cortex_audio",
         description = "CoreAudio / USB audio tools: enumerate `devices`, record bounded dry DI reference riffs (`sample`: arm/status/stop/discard), `measure` ITU-R BS.1770 LUFS & true peak, `compare` presets (9-band spectrum + level/tone verdict), and auto-`level` presets/scenes/setlists."
     )]
-    pub async fn qc_audio(
+    pub async fn cortex_audio(
         &self,
         #[tool(aggr)] req: QcAudioRequest,
     ) -> Result<CallToolResult, rmcp::Error> {

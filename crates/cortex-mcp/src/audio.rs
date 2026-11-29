@@ -128,7 +128,7 @@ impl AudioBackend for CpalAudioBackend {
             return Err(AudioError::Io(std::io::Error::new(
                 std::io::ErrorKind::NotFound,
                 format!(
-                    "no reference sample at {} — record one first with qc_audio(action=\"sample\", sample_action=\"arm\")",
+                    "no reference sample at {} — record one first with cortex_audio(action=\"sample\", sample_action=\"arm\")",
                     resolved.display()
                 ),
             )));

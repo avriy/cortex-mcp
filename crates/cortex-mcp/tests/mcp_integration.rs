@@ -1,9 +1,9 @@
 //! Comprehensive end-to-end integration tests for `cortex-mcp`:
 //! - Full MCP JSON-RPC 2.0 protocol over `tokio::io::duplex` + `serve_with_shutdown`
 //! - Stateful `MockQuadCortex` hardware simulator over `qc_hid::MockHidIo` + `qc_proto`
-//! - Deterministic `SyntheticAudioBackend` exercising `qc_audio` (`CaptureCore`, BS.1770 LUFS,
+//! - Deterministic `SyntheticAudioBackend` exercising `cortex_audio` (`CaptureCore`, BS.1770 LUFS,
 //!   9-band spectrum, true-peak backoff, and closed-loop Gain `#16005` auto-leveling)
-//! - Atomic `qc_preset` (`edit` & `build`) rollback (`OpFault` + mid-batch USB disconnect `RecoveryPending`)
+//! - Atomic `cortex_preset` (`edit` & `build`) rollback (`OpFault` + mid-batch USB disconnect `RecoveryPending`)
 //! - Clean `stdin`-EOF and `SIGINT`/`SIGTERM` shutdown (`HidSession::shutdown()` + `Sampler::discard()`)
 
 use std::collections::BTreeMap;
@@ -1342,12 +1342,12 @@ async fn mcp_jsonrpc_over_duplex_exposes_6_object_schema_tools_and_shuts_down_on
     assert_eq!(
         names,
         vec![
-            "qc_audio",
-            "qc_catalog",
-            "qc_device",
-            "qc_io",
-            "qc_preset",
-            "qc_preset_nav"
+            "cortex_audio",
+            "cortex_catalog",
+            "cortex_device",
+            "cortex_io",
+            "cortex_preset",
+            "cortex_preset_nav"
         ]
     );
     for tool in tools {
@@ -1370,7 +1370,7 @@ async fn mcp_jsonrpc_over_duplex_exposes_6_object_schema_tools_and_shuts_down_on
         "id": 3,
         "method": "tools/call",
         "params": {
-            "name": "qc_device",
+            "name": "cortex_device",
             "arguments": { "action": "connect" }
         }
     });
@@ -1388,7 +1388,7 @@ async fn mcp_jsonrpc_over_duplex_exposes_6_object_schema_tools_and_shuts_down_on
         "id": 4,
         "method": "tools/call",
         "params": {
-            "name": "qc_audio",
+            "name": "cortex_audio",
             "arguments": { "action": "sample", "sample_action": "arm" }
         }
     });
@@ -1459,7 +1459,7 @@ async fn clean_shutdown_on_os_signal_cancels_server_and_releases_hid_and_sampler
     // Connect device + arm sampler
     let _ = harness
         .server
-        .qc_device(QcDeviceRequest {
+        .cortex_device(QcDeviceRequest {
             action: QcDeviceAction::Connect,
             mode: None,
             mode_cycle: None,
@@ -1472,7 +1472,7 @@ async fn clean_shutdown_on_os_signal_cancels_server_and_releases_hid_and_sampler
         .unwrap();
     let _ = harness
         .server
-        .qc_audio(QcAudioRequest {
+        .cortex_audio(QcAudioRequest {
             action: QcAudioAction::Sample,
             sample_action: Some(QcSampleAction::Arm),
             threshold_dbfs: None,
@@ -1525,7 +1525,7 @@ async fn disconnected_and_unattached_errors_are_clear_and_actionable() {
     // 1. `status` while disconnected reports structured Disconnected state + hint
     let st_res = harness
         .server
-        .qc_device(QcDeviceRequest {
+        .cortex_device(QcDeviceRequest {
             action: QcDeviceAction::Status,
             mode: None,
             mode_cycle: None,
@@ -1545,7 +1545,7 @@ async fn disconnected_and_unattached_errors_are_clear_and_actionable() {
     // 2. Device tools while disconnected return `is_error = true` + `code = "not_connected"`
     let preset_err = harness
         .server
-        .qc_preset(QcPresetRequest {
+        .cortex_preset(QcPresetRequest {
             action: QcPresetAction::Get,
             raw: None,
             spec: None,
@@ -1559,7 +1559,7 @@ async fn disconnected_and_unattached_errors_are_clear_and_actionable() {
     assert_eq!(preset_err.is_error, Some(true));
     let err_json = parse_tool_json(&preset_err);
     assert_eq!(err_json["code"], "not_connected");
-    assert!(err_json["error"].as_str().unwrap().contains("qc_device"));
+    assert!(err_json["error"].as_str().unwrap().contains("cortex_device"));
     assert!(err_json["hint"].as_str().is_some());
 
     // 3. Unattached USB device on `connect` returns `code = "device_not_attached"`
@@ -1572,7 +1572,7 @@ async fn disconnected_and_unattached_errors_are_clear_and_actionable() {
         }));
     let conn_err = harness
         .server
-        .qc_device(QcDeviceRequest {
+        .cortex_device(QcDeviceRequest {
             action: QcDeviceAction::Connect,
             mode: None,
             mode_cycle: None,
@@ -1593,11 +1593,11 @@ async fn disconnected_and_unattached_errors_are_clear_and_actionable() {
             .contains("Cortex Control")
     );
 
-    // 4. Unattached CoreAudio interface on `qc_audio` returns `code = "device_not_attached"`
+    // 4. Unattached CoreAudio interface on `cortex_audio` returns `code = "device_not_attached"`
     harness.audio.set_devices(vec![]);
     let aud_err = harness
         .server
-        .qc_audio(QcAudioRequest {
+        .cortex_audio(QcAudioRequest {
             action: QcAudioAction::Sample,
             sample_action: Some(QcSampleAction::Arm),
             threshold_dbfs: None,
@@ -1634,14 +1634,14 @@ async fn disconnected_and_unattached_errors_are_clear_and_actionable() {
 }
 
 #[tokio::test]
-async fn qc_device_and_qc_preset_nav_end_to_end() {
+async fn cortex_device_and_cortex_preset_nav_end_to_end() {
     let harness = MockHarness::new("4.1.0");
 
     // Connect
     let conn = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::Connect,
                 mode: None,
                 mode_cycle: None,
@@ -1662,7 +1662,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let status = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::Status,
                 mode: None,
                 mode_cycle: None,
@@ -1685,7 +1685,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     // `set_mode`: switching to Hybrid (6) without adding 6 to cycle is refused, then succeeds with `mode_cycle`
     let refused_mode = harness
         .server
-        .qc_device(QcDeviceRequest {
+        .cortex_device(QcDeviceRequest {
             action: QcDeviceAction::SetMode,
             mode: Some(ModeInput::Name("hybrid".into())),
             mode_cycle: None,
@@ -1701,7 +1701,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let ok_mode = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::SetMode,
                 mode: Some(ModeInput::Name("hybrid".into())),
                 mode_cycle: Some(vec![
@@ -1722,7 +1722,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let vol_res = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::SetVolume,
                 mode: None,
                 mode_cycle: None,
@@ -1737,11 +1737,11 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     assert_eq!(vol_res["volume"], 0.75);
     assert!((harness.state.lock().unwrap().master_volume - 0.75).abs() < 1e-6);
 
-    // `qc_preset_nav`: `list_empty`, `recall`, `switch_scene`, `save_as` clobber guard, `save`, `clear`
+    // `cortex_preset_nav`: `list_empty`, `recall`, `switch_scene`, `save_as` clobber guard, `save`, `clear`
     let empty_res = parse_tool_json(
         &harness
             .server
-            .qc_preset_nav(QcPresetNavRequest {
+            .cortex_preset_nav(QcPresetNavRequest {
                 action: QcPresetNavAction::ListEmpty,
                 position: None,
                 setlist_key: None,
@@ -1766,7 +1766,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let rec_res = parse_tool_json(
         &harness
             .server
-            .qc_preset_nav(QcPresetNavRequest {
+            .cortex_preset_nav(QcPresetNavRequest {
                 action: QcPresetNavAction::Recall,
                 position: Some(1),
                 setlist_key: None,
@@ -1789,7 +1789,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     harness.state.lock().unwrap().refuse_recall = true;
     let refused_recall = harness
         .server
-        .qc_preset_nav(QcPresetNavRequest {
+        .cortex_preset_nav(QcPresetNavRequest {
             action: QcPresetNavAction::Recall,
             position: Some(0),
             setlist_key: None,
@@ -1813,7 +1813,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let sc_res = parse_tool_json(
         &harness
             .server
-            .qc_preset_nav(QcPresetNavRequest {
+            .cortex_preset_nav(QcPresetNavRequest {
                 action: QcPresetNavAction::SwitchScene,
                 position: None,
                 setlist_key: None,
@@ -1836,7 +1836,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     // `save_as` clobber guard: refuses overwriting slot 0 ("Lead Tone") with "Different Name"
     let clobber = harness
         .server
-        .qc_preset_nav(QcPresetNavRequest {
+        .cortex_preset_nav(QcPresetNavRequest {
             action: QcPresetNavAction::SaveAs,
             position: Some(0),
             setlist_key: Some(DEFAULT_SETLIST.into()),
@@ -1859,7 +1859,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let saved_ok = parse_tool_json(
         &harness
             .server
-            .qc_preset_nav(QcPresetNavRequest {
+            .cortex_preset_nav(QcPresetNavRequest {
                 action: QcPresetNavAction::SaveAs,
                 position: Some(2),
                 setlist_key: Some(DEFAULT_SETLIST.into()),
@@ -1883,7 +1883,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let clear_res = parse_tool_json(
         &harness
             .server
-            .qc_preset_nav(QcPresetNavRequest {
+            .cortex_preset_nav(QcPresetNavRequest {
                 action: QcPresetNavAction::Clear,
                 position: None,
                 setlist_key: None,
@@ -1907,7 +1907,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
     let disc = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::Disconnect,
                 mode: None,
                 mode_cycle: None,
@@ -1925,7 +1925,7 @@ async fn qc_device_and_qc_preset_nav_end_to_end() {
 }
 
 #[tokio::test]
-async fn qc_preset_build_batched_edit_and_tla_rollback_guarantees() {
+async fn cortex_preset_build_batched_edit_and_tla_rollback_guarantees() {
     let harness = MockHarness::new("4.1.0");
     harness.server.controller().connect().await.unwrap();
 
@@ -1964,7 +1964,7 @@ async fn qc_preset_build_batched_edit_and_tla_rollback_guarantees() {
     let build_res = parse_tool_json(
         &harness
             .server
-            .qc_preset(QcPresetRequest {
+            .cortex_preset(QcPresetRequest {
                 action: QcPresetAction::Build,
                 raw: None,
                 spec: Some(build_spec),
@@ -2082,7 +2082,7 @@ async fn qc_preset_build_batched_edit_and_tla_rollback_guarantees() {
     let edit_res = parse_tool_json(
         &harness
             .server
-            .qc_preset(QcPresetRequest {
+            .cortex_preset(QcPresetRequest {
                 action: QcPresetAction::Edit,
                 raw: None,
                 spec: None,
@@ -2121,7 +2121,7 @@ async fn qc_preset_build_batched_edit_and_tla_rollback_guarantees() {
     harness.state.lock().unwrap().fail_next_grid_nack = true;
     let fault_res = harness
         .server
-        .qc_preset(QcPresetRequest {
+        .cortex_preset(QcPresetRequest {
             action: QcPresetAction::Edit,
             raw: None,
             spec: None,
@@ -2165,7 +2165,7 @@ async fn qc_preset_build_batched_edit_and_tla_rollback_guarantees() {
     let after_rb = parse_tool_json(
         &harness
             .server
-            .qc_preset(QcPresetRequest {
+            .cortex_preset(QcPresetRequest {
                 action: QcPresetAction::Get,
                 raw: None,
                 spec: None,
@@ -2250,7 +2250,7 @@ async fn mid_batch_usb_disconnect_quarantines_in_recovery_pending_and_auto_rolls
     // Run 2-op batch: Op 0 (`AddBlock` at col 6) lands, then USB unplugs before Op 1 (`AddBlock` at col 7)!
     let res = harness
         .server
-        .qc_preset(QcPresetRequest {
+        .cortex_preset(QcPresetRequest {
             action: QcPresetAction::Edit,
             raw: None,
             spec: None,
@@ -2327,13 +2327,13 @@ async fn mid_batch_usb_disconnect_quarantines_in_recovery_pending_and_auto_rolls
 }
 
 #[tokio::test]
-async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
+async fn cortex_catalog_cortex_io_and_coros_4_0_feature_gating() {
     // 1. Offline catalog `summary` and `search` work even before `connect`!
     let harness = MockHarness::new("4.1.0");
     let offline_summary = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::Summary,
                 scope: None,
                 query: None,
@@ -2366,7 +2366,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let offline_search = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::Search,
                 scope: Some("models".into()),
                 query: Some("Myth Drive".into()),
@@ -2398,7 +2398,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let favs = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::Favorites,
                 scope: None,
                 query: None,
@@ -2426,7 +2426,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let dp_list = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::DevicePresets,
                 scope: None,
                 query: None,
@@ -2453,7 +2453,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let dp_loaded = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::LoadDevicePreset,
                 scope: None,
                 query: None,
@@ -2481,7 +2481,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let dp_saved = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::SaveDevicePreset,
                 scope: None,
                 query: None,
@@ -2509,7 +2509,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let dp_del = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::DeleteDevicePreset,
                 scope: None,
                 query: None,
@@ -2537,7 +2537,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let io_presets = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::SettingsPresets,
                 scope: None,
                 query: None,
@@ -2563,7 +2563,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
 
     let unconfirmed = harness
         .server
-        .qc_catalog(QcCatalogRequest {
+        .cortex_catalog(QcCatalogRequest {
             action: QcCatalogAction::LoadSettingsPreset,
             scope: None,
             query: None,
@@ -2589,7 +2589,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let confirmed = parse_tool_json(
         &harness
             .server
-            .qc_catalog(QcCatalogRequest {
+            .cortex_catalog(QcCatalogRequest {
                 action: QcCatalogAction::LoadSettingsPreset,
                 scope: None,
                 query: None,
@@ -2614,11 +2614,11 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     assert_eq!(confirmed["changed"], true);
     assert_eq!(confirmed["previous"]["in_ports"][0]["level"], 0.25);
 
-    // `qc_io`: `get`, minimal-field `set_port`, and `set_global_eq`
+    // `cortex_io`: `get`, minimal-field `set_port`, and `set_global_eq`
     let io_get = parse_tool_json(
         &harness
             .server
-            .qc_io(QcIoRequest {
+            .cortex_io(QcIoRequest {
                 action: QcIoAction::Get,
                 include_global_eq: Some(true),
                 kind: None,
@@ -2640,7 +2640,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
 
     let _ = harness
         .server
-        .qc_io(QcIoRequest {
+        .cortex_io(QcIoRequest {
             action: QcIoAction::SetPort,
             include_global_eq: None,
             kind: Some("in".into()),
@@ -2673,7 +2673,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     let eq_set = parse_tool_json(
         &harness
             .server
-            .qc_io(QcIoRequest {
+            .cortex_io(QcIoRequest {
                 action: QcIoAction::SetGlobalEq,
                 include_global_eq: None,
                 kind: None,
@@ -2710,7 +2710,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
     );
     let gated = harness_40
         .server
-        .qc_catalog(QcCatalogRequest {
+        .cortex_catalog(QcCatalogRequest {
             action: QcCatalogAction::DevicePresets,
             scope: None,
             query: None,
@@ -2740,7 +2740,7 @@ async fn qc_catalog_qc_io_and_coros_4_0_feature_gating() {
 }
 
 #[tokio::test]
-async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
+async fn cortex_audio_devices_sample_measure_compare_and_closed_loop_level() {
     let harness = MockHarness::new("4.1.0");
     harness.server.controller().connect().await.unwrap();
 
@@ -2774,7 +2774,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     };
 
     // 1. `devices`
-    let devs = parse_tool_json(&harness.server.qc_audio(base_req()).await.unwrap());
+    let devs = parse_tool_json(&harness.server.cortex_audio(base_req()).await.unwrap());
     assert_eq!(devs["quad_cortex"]["name"], "Quad Cortex");
 
     // 2. `sample`: `arm` -> feed synthetic audio -> `status` -> `stop` (WAV written) -> `discard`
@@ -2782,7 +2782,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     arm_req.action = QcAudioAction::Sample;
     arm_req.sample_action = Some(QcSampleAction::Arm);
     arm_req.threshold_dbfs = Some(-35.0);
-    let armed = parse_tool_json(&harness.server.qc_audio(arm_req).await.unwrap());
+    let armed = parse_tool_json(&harness.server.cortex_audio(arm_req).await.unwrap());
     assert_eq!(armed["state"], "armed");
 
     let synth_riff = SyntheticAudioBackend::sine_stereo(1.0, 220.0, -14.0);
@@ -2791,7 +2791,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     let mut st_req = base_req();
     st_req.action = QcAudioAction::Sample;
     st_req.sample_action = Some(QcSampleAction::Status);
-    let status = parse_tool_json(&harness.server.qc_audio(st_req).await.unwrap());
+    let status = parse_tool_json(&harness.server.cortex_audio(st_req).await.unwrap());
     assert_eq!(status["state"], "recording");
     assert!(status["seconds_recorded"].as_f64().unwrap() >= 0.9);
 
@@ -2803,7 +2803,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     stop_req.action = QcAudioAction::Sample;
     stop_req.sample_action = Some(QcSampleAction::Stop);
     stop_req.path = Some(wav_path.display().to_string());
-    let stopped = parse_tool_json(&harness.server.qc_audio(stop_req).await.unwrap());
+    let stopped = parse_tool_json(&harness.server.cortex_audio(stop_req).await.unwrap());
     assert_eq!(stopped["state"], "done");
     assert!(stopped["lufs"].as_f64().is_some());
     assert!(wav_path.exists());
@@ -2812,7 +2812,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     let mut disc_req = base_req();
     disc_req.action = QcAudioAction::Sample;
     disc_req.sample_action = Some(QcSampleAction::Discard);
-    let discarded = parse_tool_json(&harness.server.qc_audio(disc_req).await.unwrap());
+    let discarded = parse_tool_json(&harness.server.cortex_audio(disc_req).await.unwrap());
     assert_eq!(discarded["state"], "idle");
     assert_eq!(harness.audio.sample_status().state, CaptureState::Idle);
 
@@ -2822,7 +2822,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     silent_req.action = QcAudioAction::Measure;
     silent_req.mode = Some("live".into());
     silent_req.seconds = Some(0.6);
-    let silent_rep = parse_tool_json(&harness.server.qc_audio(silent_req).await.unwrap());
+    let silent_rep = parse_tool_json(&harness.server.cortex_audio(silent_req).await.unwrap());
     assert_eq!(silent_rep["silent"], true);
     assert!(
         silent_rep["error"]
@@ -2835,7 +2835,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     bad_out_req.action = QcAudioAction::Measure;
     bad_out_req.mode = Some("reamp".into());
     bad_out_req.out_channels = Some(vec![1, 2]);
-    let bad_out = harness.server.qc_audio(bad_out_req).await.unwrap();
+    let bad_out = harness.server.cortex_audio(bad_out_req).await.unwrap();
     assert_eq!(bad_out.is_error, Some(true));
     assert_eq!(parse_tool_json(&bad_out)["code"], "invalid_params");
     // Original lane routing (`1 -> 19`) must be restored even after an error inside `with_reamp_routing`!
@@ -2853,7 +2853,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     cmp_req.action = QcAudioAction::Compare;
     cmp_req.reference_position = Some(0);
     cmp_req.positions = Some(vec![0, 1]);
-    let cmp_res = parse_tool_json(&harness.server.qc_audio(cmp_req).await.unwrap());
+    let cmp_res = parse_tool_json(&harness.server.cortex_audio(cmp_req).await.unwrap());
     assert_eq!(cmp_res["presets"][0]["verdict"]["kind"], "match");
     assert_eq!(cmp_res["presets"][1]["verdict"]["kind"], "level");
     assert!(
@@ -2865,7 +2865,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     dry_req.action = QcAudioAction::Level;
     dry_req.target_lufs = Some(-18.0);
     dry_req.apply = Some(false);
-    let dry_res = parse_tool_json(&harness.server.qc_audio(dry_req).await.unwrap());
+    let dry_res = parse_tool_json(&harness.server.cortex_audio(dry_req).await.unwrap());
     assert_eq!(dry_res["written"], false);
     assert!(dry_res["suggested_db"].as_f64().unwrap() > 5.0);
 
@@ -2875,7 +2875,7 @@ async fn qc_audio_devices_sample_measure_compare_and_closed_loop_level() {
     apply_req.tolerance = Some(0.5);
     apply_req.apply = Some(true);
     apply_req.save = Some(true);
-    let lvl_res = parse_tool_json(&harness.server.qc_audio(apply_req).await.unwrap());
+    let lvl_res = parse_tool_json(&harness.server.cortex_audio(apply_req).await.unwrap());
     assert_eq!(lvl_res["written"], true);
     assert_eq!(lvl_res["converged"], true);
     assert_eq!(lvl_res["trim_block"]["added"], true);
@@ -2903,7 +2903,7 @@ async fn coros_4_1_1_live_bug_regressions_wedged_handle_parametric8_comp5004_and
     let first_conn = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::Connect,
                 mode: None,
                 mode_cycle: None,
@@ -2927,7 +2927,7 @@ async fn coros_4_1_1_live_bug_regressions_wedged_handle_parametric8_comp5004_and
     let second_conn = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::Connect,
                 mode: None,
                 mode_cycle: None,
@@ -2951,7 +2951,7 @@ async fn coros_4_1_1_live_bug_regressions_wedged_handle_parametric8_comp5004_and
     harness.state.lock().unwrap().drop_next_mode_reads = 1;
     let timed_out_mode = harness
         .server
-        .qc_device(QcDeviceRequest {
+        .cortex_device(QcDeviceRequest {
             action: QcDeviceAction::SetMode,
             mode: Some(ModeInput::Id(1)),
             mode_cycle: None,
@@ -2982,7 +2982,7 @@ async fn coros_4_1_1_live_bug_regressions_wedged_handle_parametric8_comp5004_and
     let recovered_mode = parse_tool_json(
         &harness
             .server
-            .qc_device(QcDeviceRequest {
+            .cortex_device(QcDeviceRequest {
                 action: QcDeviceAction::SetMode,
                 mode: Some(ModeInput::Id(1)),
                 mode_cycle: None,
@@ -3017,7 +3017,7 @@ async fn coros_4_1_1_live_bug_regressions_wedged_handle_parametric8_comp5004_and
     let batch_res = parse_tool_json(
         &harness
             .server
-            .qc_preset(QcPresetRequest {
+            .cortex_preset(QcPresetRequest {
                 action: QcPresetAction::Edit,
                 raw: None,
                 spec: None,
@@ -3148,7 +3148,7 @@ async fn coros_4_1_1_live_bug_regressions_wedged_handle_parametric8_comp5004_and
     // Also verify writing read-only `GAIN REDUCTION` (`grMeter`) on `5004` is rejected cleanly!
     let meter_write = harness
         .server
-        .qc_preset(QcPresetRequest {
+        .cortex_preset(QcPresetRequest {
             action: QcPresetAction::Edit,
             raw: None,
             spec: None,

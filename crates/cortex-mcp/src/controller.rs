@@ -486,7 +486,7 @@ impl QcController {
     }
 
     // ========================================================================
-    // 1. `qc_device` Operations
+    // 1. `cortex_device` Operations
     // ========================================================================
 
     /// Open USB-HID session (probing `KeepAlive` + `Version` liveness when already `Online` and
@@ -680,7 +680,7 @@ impl QcController {
         JsonValue::Object(map)
     }
 
-    /// Consolidated `qc_device` `status` query: connection state, device info, CPU load,
+    /// Consolidated `cortex_device` `status` query: connection state, device info, CPU load,
     /// output meter, tempo, mode, and current preset position.
     pub async fn status(&self, detail: bool, meter_hold_ms: Option<u64>) -> McpResult<JsonValue> {
         let state = self.inner.session.state();
@@ -692,7 +692,7 @@ impl QcController {
                 SessionState::Reconnecting => {
                     "Quad Cortex USB link is currently reconnecting. Wait a moment and retry."
                 }
-                _ => "Not connected to Quad Cortex. Call `qc_device` with `{\"action\": \"connect\"}` first.",
+                _ => "Not connected to Quad Cortex. Call `cortex_device` with `{\"action\": \"connect\"}` first.",
             };
             return Ok(json!({
                 "connection": {
@@ -1247,7 +1247,7 @@ impl QcController {
     }
 
     // ========================================================================
-    // 2. `qc_preset` & `qc_preset_nav` Operations
+    // 2. `cortex_preset` & `cortex_preset_nav` Operations
     // ========================================================================
 
     async fn fetch_live_binary_preset(&self) -> McpResult<JsonValue> {
@@ -1265,7 +1265,7 @@ impl QcController {
         Ok(preset)
     }
 
-    /// Read the currently loaded preset (`qc_preset` `action = "get"`).
+    /// Read the currently loaded preset (`cortex_preset` `action = "get"`).
     pub async fn get_preset(&self, raw: bool) -> McpResult<JsonValue> {
         let _guard = self.inner.op_mutex.lock().await;
         self.ensure_ready_for_device_op().await?;
@@ -1760,10 +1760,10 @@ impl QcController {
     }
 
     // ========================================================================
-    // 3. Atomic Preset Batch Engine (`qc_preset` `build` & `edit`, `PresetEdit.tla`)
+    // 3. Atomic Preset Batch Engine (`cortex_preset` `build` & `edit`, `PresetEdit.tla`)
     // ========================================================================
 
-    /// Build a complete preset declaratively (`qc_preset` `action = "build"`) under full snapshot/rollback protection.
+    /// Build a complete preset declaratively (`cortex_preset` `action = "build"`) under full snapshot/rollback protection.
     pub async fn build_preset(
         &self,
         spec: PresetBuildSpec,
@@ -1777,7 +1777,7 @@ impl QcController {
             .await
     }
 
-    /// Apply a sequence of declarative edits atomically (`qc_preset` `action = "edit"`).
+    /// Apply a sequence of declarative edits atomically (`cortex_preset` `action = "edit"`).
     pub async fn edit_preset(
         &self,
         ops: Vec<PresetEditOp>,
@@ -3050,7 +3050,7 @@ impl QcController {
     }
 
     // ========================================================================
-    // 4. `qc_catalog` Operations
+    // 4. `cortex_catalog` Operations
     // ========================================================================
 
     async fn ensure_directory(&self, refresh: bool) -> McpResult<DirectoryCatalog> {
@@ -3133,7 +3133,7 @@ impl QcController {
         Ok(empty)
     }
 
-    /// `qc_catalog` `action = "summary"`: embedded `ModelRepo.xml` summary + on-device directory counts.
+    /// `cortex_catalog` `action = "summary"`: embedded `ModelRepo.xml` summary + on-device directory counts.
     pub async fn catalog_summary(&self, refresh: bool) -> McpResult<JsonValue> {
         let catalog = Catalog::embedded();
         let categories = catalog.categories();
@@ -3148,7 +3148,7 @@ impl QcController {
             }
             Err(McpAppError::NotConnected) => json!({
                 "source": "disconnected",
-                "note": "Connect with `qc_device` (`action: \"connect\"`) to include on-device presets, IRs, and Neural Captures.",
+                "note": "Connect with `cortex_device` (`action: \"connect\"`) to include on-device presets, IRs, and Neural Captures.",
             }),
             Err(other) => return Err(other),
         };
@@ -3163,7 +3163,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_catalog` `action = "search"`: searches virtual device models (`ModelRepo.xml`)
+    /// `cortex_catalog` `action = "search"`: searches virtual device models (`ModelRepo.xml`)
     /// and/or on-device directory (`presets`, `irs`, `captures`).
     pub async fn catalog_search(
         &self,
@@ -3243,7 +3243,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_catalog` `action = "favorites"`: list device Favorites (`favorites = true`) or Recents (`false`).
+    /// `cortex_catalog` `action = "favorites"`: list device Favorites (`favorites = true`) or Recents (`false`).
     pub async fn list_favorites(&self, favorites: bool, kind: &str) -> McpResult<JsonValue> {
         self.ensure_ready_for_device_op().await?;
         let ver = self.protocol_version().await;
@@ -3357,7 +3357,7 @@ impl QcController {
         Ok(out)
     }
 
-    /// `qc_catalog` `action = "device_presets"` (CorOS 4.1+).
+    /// `cortex_catalog` `action = "device_presets"` (CorOS 4.1+).
     pub async fn list_device_presets(
         &self,
         model: Option<&str>,
@@ -3370,7 +3370,7 @@ impl QcController {
         if let Some(m_str) = model.map(str::trim).filter(|s| !s.is_empty()) {
             let hash = resolve_model_hash(m_str, catalog).ok_or_else(|| {
                 McpAppError::InvalidParams(format!(
-                    "no catalog model matches {m_str:?}; use `qc_catalog` (`action: \"search\"`) to find a model"
+                    "no catalog model matches {m_str:?}; use `cortex_catalog` (`action: \"search\"`) to find a model"
                 ))
             })?;
             let presets = self.fetch_model_presets(Some(hash)).await?;
@@ -3426,7 +3426,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_catalog` `action = "load_device_preset"` (CorOS 4.1+).
+    /// `cortex_catalog` `action = "load_device_preset"` (CorOS 4.1+).
     pub async fn load_device_preset(
         &self,
         row: u32,
@@ -3525,7 +3525,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_catalog` `action = "save_device_preset"` (CorOS 4.1+).
+    /// `cortex_catalog` `action = "save_device_preset"` (CorOS 4.1+).
     pub async fn save_device_preset(
         &self,
         row: u32,
@@ -3619,7 +3619,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_catalog` `action = "delete_device_preset"` (CorOS 4.1+).
+    /// `cortex_catalog` `action = "delete_device_preset"` (CorOS 4.1+).
     pub async fn delete_device_preset(&self, preset: &str, model: &str) -> McpResult<JsonValue> {
         self.ensure_ready_for_device_op().await?;
         self.protocol_version()
@@ -3717,7 +3717,7 @@ impl QcController {
         }
     }
 
-    /// `qc_catalog` `action = "settings_presets"` (CorOS 4.1+).
+    /// `cortex_catalog` `action = "settings_presets"` (CorOS 4.1+).
     pub async fn list_settings_presets(&self, target: &str) -> McpResult<JsonValue> {
         self.ensure_ready_for_device_op().await?;
         let (canonical, model_hash) = Self::settings_model_hash(target)?;
@@ -3730,7 +3730,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_catalog` `action = "load_settings_preset"` (CorOS 4.1+, with `confirm` gate & undo snapshot).
+    /// `cortex_catalog` `action = "load_settings_preset"` (CorOS 4.1+, with `confirm` gate & undo snapshot).
     pub async fn load_settings_preset(
         &self,
         target: &str,
@@ -3821,9 +3821,9 @@ impl QcController {
         };
 
         let undo_hint = if canonical == "global_eq" {
-            "Restore via `qc_io` (`action: \"set_global_eq\"`) using `previous.global_eq` and `previous.bypassed`."
+            "Restore via `cortex_io` (`action: \"set_global_eq\"`) using `previous.global_eq` and `previous.bypassed`."
         } else {
-            "Restore via `qc_io` (`action: \"set_port\"`, `kind: \"in\"`) for each port in `previous.in_ports`."
+            "Restore via `cortex_io` (`action: \"set_port\"`, `kind: \"in\"`) for each port in `previous.in_ports`."
         };
 
         Ok(json!({
@@ -3836,7 +3836,7 @@ impl QcController {
     }
 
     // ========================================================================
-    // 5. `qc_io` Operations
+    // 5. `cortex_io` Operations
     // ========================================================================
 
     async fn capture_io_undo_snapshot(&self) -> McpResult<JsonValue> {
@@ -3912,7 +3912,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_io` `action = "get"`: read hardware I/O settings and Global EQ state.
+    /// `cortex_io` `action = "get"`: read hardware I/O settings and Global EQ state.
     pub async fn get_io(&self, include_global_eq: bool) -> McpResult<JsonValue> {
         self.ensure_ready_for_device_op().await?;
         let io = self
@@ -4005,7 +4005,7 @@ impl QcController {
         Ok(out)
     }
 
-    /// `qc_io` `action = "set_port"`: sends ONLY explicitly provided fields (`PROTOCOL.md` §12a).
+    /// `cortex_io` `action = "set_port"`: sends ONLY explicitly provided fields (`PROTOCOL.md` §12a).
     #[allow(clippy::too_many_arguments)]
     pub async fn set_io_port(
         &self,
@@ -4124,7 +4124,7 @@ impl QcController {
         }))
     }
 
-    /// `qc_io` `action = "set_global_eq"`: write Global EQ `[index, value]` pairs and optional `bypassed` flag.
+    /// `cortex_io` `action = "set_global_eq"`: write Global EQ `[index, value]` pairs and optional `bypassed` flag.
     pub async fn set_global_eq(
         &self,
         pairs: &[(i32, f64)],
@@ -4187,10 +4187,10 @@ impl QcController {
     }
 
     // ========================================================================
-    // 6. `qc_audio` Operations (`devices`, `sample`, `measure`, `compare`, `level`)
+    // 6. `cortex_audio` Operations (`devices`, `sample`, `measure`, `compare`, `level`)
     // ========================================================================
 
-    /// `qc_audio` `action = "devices"`.
+    /// `cortex_audio` `action = "devices"`.
     pub fn audio_devices(&self) -> McpResult<JsonValue> {
         let inv = self.inner.audio.device_inventory()?;
         let mut out = json!({
@@ -4208,7 +4208,7 @@ impl QcController {
         Ok(out)
     }
 
-    /// `qc_audio` `action = "sample"` (`sample_action` = `"arm" | "status" | "stop" | "discard"`).
+    /// `cortex_audio` `action = "sample"` (`sample_action` = `"arm" | "status" | "stop" | "discard"`).
     #[allow(clippy::too_many_arguments)]
     pub fn audio_sample(
         &self,
@@ -4359,7 +4359,7 @@ impl QcController {
         Ok((resolved_path.display().to_string(), stim_dur, report))
     }
 
-    /// `qc_audio` `action = "measure"` (`mode` = `"live" | "reamp"`).
+    /// `cortex_audio` `action = "measure"` (`mode` = `"live" | "reamp"`).
     #[allow(clippy::too_many_arguments)]
     pub async fn audio_measure(
         &self,
@@ -4439,7 +4439,7 @@ impl QcController {
         Ok(val)
     }
 
-    /// `qc_audio` `action = "compare"`: compare candidate presets against a reference preset
+    /// `cortex_audio` `action = "compare"`: compare candidate presets against a reference preset
     /// (9-band spectral balance + `Match | Level | Tone | Both` verdict).
     pub async fn audio_compare(
         &self,
@@ -4904,7 +4904,7 @@ impl QcController {
         Ok(out)
     }
 
-    /// `qc_audio` `action = "level"`: supports dry-run `suggest_levels` (`apply = false`),
+    /// `cortex_audio` `action = "level"`: supports dry-run `suggest_levels` (`apply = false`),
     /// closed-loop `level_preset` (`apply = true`), `level_scenes` (`per_scene = true`),
     /// and multi-preset `level_setlist` (`positions` non-empty).
     #[allow(clippy::too_many_arguments)]

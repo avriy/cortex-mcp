@@ -2,8 +2,8 @@
 //!
 //! Consolidates Quad Cortex USB-HID control, preset building/atomic editing, catalog &
 //! directory search, hardware I/O, and CoreAudio BS.1770 LUFS measurement/auto-leveling
-//! into 6 structured tools (`qc_device`, `qc_preset_nav`, `qc_preset`, `qc_catalog`,
-//! `qc_io`, `qc_audio`).
+//! into 6 structured tools (`cortex_device`, `cortex_preset_nav`, `cortex_preset`, `cortex_catalog`,
+//! `cortex_io`, `cortex_audio`).
 
 pub mod audio;
 pub mod controller;

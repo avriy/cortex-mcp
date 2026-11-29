@@ -14,7 +14,7 @@ pub type McpResult<T> = std::result::Result<T, McpAppError>;
 #[derive(Debug, Error)]
 pub enum McpAppError {
     #[error(
-        "Quad Cortex is not connected. Call `qc_device` with `action: \"connect\"` first (ensure the unit is plugged in over USB and Cortex Control is closed)."
+        "Quad Cortex is not connected. Call `cortex_device` with `action: \"connect\"` first (ensure the unit is plugged in over USB and Cortex Control is closed)."
     )]
     NotConnected,
 
@@ -40,7 +40,7 @@ pub enum McpAppError {
     UnsupportedFeature(String),
 
     #[error(
-        "Preset slot {position} in {folder_key:?} already holds {occupant:?}. Choose an empty position via `qc_preset_nav` (`action: \"list_empty\"`) or pass `overwrite: true`."
+        "Preset slot {position} in {folder_key:?} already holds {occupant:?}. Choose an empty position via `cortex_preset_nav` (`action: \"list_empty\"`) or pass `overwrite: true`."
     )]
     SlotOccupied {
         folder_key: String,
@@ -121,11 +121,11 @@ impl McpAppError {
     pub fn hint(&self) -> Option<String> {
         match self {
             Self::NotConnected => Some(
-                "Run `qc_device` with `{\"action\": \"connect\"}` before issuing device commands."
+                "Run `cortex_device` with `{\"action\": \"connect\"}` before issuing device commands."
                     .into(),
             ),
             Self::Reconnecting => Some(
-                "Check `qc_device` (`{\"action\": \"status\"}`) to verify when the session returns Online."
+                "Check `cortex_device` (`{\"action\": \"status\"}`) to verify when the session returns Online."
                     .into(),
             ),
             Self::DeviceNotAttached { .. } => Some(
@@ -137,19 +137,19 @@ impl McpAppError {
                     .into(),
             ),
             Self::SlotOccupied { .. } => Some(
-                "Use `qc_preset_nav` with `{\"action\": \"list_empty\"}` to find a safe empty slot, or explicitly set `\"overwrite\": true`."
+                "Use `cortex_preset_nav` with `{\"action\": \"list_empty\"}` to find a safe empty slot, or explicitly set `\"overwrite\": true`."
                     .into(),
             ),
             Self::Timeout(_) => Some(
-                "Ensure the Quad Cortex is not frozen on a modal dialog and the USB session is Online (`qc_device` `action: \"status\"`)."
+                "Ensure the Quad Cortex is not frozen on a modal dialog and the USB session is Online (`cortex_device` `action: \"status\"`)."
                     .into(),
             ),
             Self::Audio(msg) if msg.contains("no audio device matching") => Some(
-                "Connect the Quad Cortex over USB and check macOS Audio MIDI Setup (48 kHz, 8-in / 8-out). Run `qc_audio` with `{\"action\": \"devices\"}` to inspect available interfaces."
+                "Connect the Quad Cortex over USB and check macOS Audio MIDI Setup (48 kHz, 8-in / 8-out). Run `cortex_audio` with `{\"action\": \"devices\"}` to inspect available interfaces."
                     .into(),
             ),
             Self::Audio(msg) if msg.contains("reference sample") => Some(
-                "Capture a dry DI riff first: call `qc_audio` with `{\"action\": \"sample\", \"sample_action\": \"arm\"}`, play a riff, then `{\"action\": \"sample\", \"sample_action\": \"stop\"}`."
+                "Capture a dry DI riff first: call `cortex_audio` with `{\"action\": \"sample\", \"sample_action\": \"arm\"}`, play a riff, then `{\"action\": \"sample\", \"sample_action\": \"stop\"}`."
                     .into(),
             ),
             _ => None,

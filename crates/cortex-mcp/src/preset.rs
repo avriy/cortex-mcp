@@ -561,7 +561,7 @@ fn summarize_lane_subblock(models_val: Option<&JsonValue>, catalog: &Catalog) ->
 }
 
 /// Convert a decoded `BinaryPreset` JSON object into the concise, human-readable summary
-/// returned by `qc_preset` (`get` / `build` / `edit`) and `qc_preset_nav` (`load` / `recall`).
+/// returned by `cortex_preset` (`get` / `build` / `edit`) and `cortex_preset_nav` (`load` / `recall`).
 pub fn preset_summary(preset_json: &JsonValue, catalog: &Catalog) -> JsonValue {
     let momentary_map = extract_momentary_map(preset_json);
 
@@ -971,7 +971,7 @@ pub fn binary_preset_descriptor(version: ProtocolVersion) -> McpResult<MessageDe
 }
 
 // ============================================================================
-// Declarative `qc_preset` (`build` & `edit`) Schema Types
+// Declarative `cortex_preset` (`build` & `edit`) Schema Types
 // ============================================================================
 
 /// Splitter configuration inside a declarative `PresetChainSpec`.
@@ -1112,7 +1112,7 @@ pub struct StompAssignmentSpec {
     pub momentary: Option<bool>,
 }
 
-/// Complete declarative preset topology for `qc_preset` (`action = "build"`).
+/// Complete declarative preset topology for `cortex_preset` (`action = "build"`).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 pub struct PresetBuildSpec {
     /// Optional preset name (used if `save: true` is also passed).
@@ -1257,7 +1257,7 @@ impl PresetBuildSpec {
     }
 }
 
-/// Atomic declarative edit operations supported by `qc_preset` (`action = "edit"`).
+/// Atomic declarative edit operations supported by `cortex_preset` (`action = "edit"`).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum PresetEditOp {
@@ -1432,7 +1432,7 @@ impl PresetEditOp {
                     (Some(h), _) if *h > 0 => Ok(()),
                     (_, Some(m)) if resolve_model_hash(m, catalog).is_some() => Ok(()),
                     (_, Some(m)) => Err(McpAppError::InvalidParams(format!(
-                        "no catalog model uniquely matches {m:?}; use `qc_catalog` (`action: \"search\"`) to look up `device_hash`"
+                        "no catalog model uniquely matches {m:?}; use `cortex_catalog` (`action: \"search\"`) to look up `device_hash`"
                     ))),
                     _ => Err(McpAppError::InvalidParams(
                         "`add_block` requires a non-zero `device_hash` or valid `model` name".into(),

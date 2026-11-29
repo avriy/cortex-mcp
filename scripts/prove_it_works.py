@@ -70,55 +70,55 @@ def main():
         # 2. tools/list -> exactly 6 consolidated tools
         send(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
         tools = [t["name"] for t in recv(proc, 2)["result"]["tools"]]
-        expected = ["qc_device", "qc_preset_nav", "qc_preset", "qc_catalog", "qc_io", "qc_audio"]
+        expected = ["cortex_device", "cortex_preset_nav", "cortex_preset", "cortex_catalog", "cortex_io", "cortex_audio"]
         assert sorted(tools) == sorted(expected), f"Unexpected tools: {tools}"
         print(f"2. tools/list OK ({len(tools)} tools): {tools}")
 
-        # 3. qc_catalog summary + search
-        cat_resp = call_tool(proc, 3, "qc_catalog", {"action": "summary"})
-        assert not cat_resp["result"].get("isError"), f"qc_catalog error: {cat_resp}"
+        # 3. cortex_catalog summary + search
+        cat_resp = call_tool(proc, 3, "cortex_catalog", {"action": "summary"})
+        assert not cat_resp["result"].get("isError"), f"cortex_catalog error: {cat_resp}"
         cat_data = json.loads(cat_resp["result"]["content"][0]["text"])
         mc = cat_data["models_catalog"]
         assert mc["total_models"] == 633 and mc["category_count"] == 32, f"Unexpected catalog: {mc}"
-        search_resp = call_tool(proc, 4, "qc_catalog", {"action": "search", "query": "Brit 2203"})
+        search_resp = call_tool(proc, 4, "cortex_catalog", {"action": "search", "query": "Brit 2203"})
         search_data = json.loads(search_resp["result"]["content"][0]["text"])
         assert any(m["hash"] == 1001 for m in search_data["models"]), f"Brit 2203 missing: {search_data}"
-        print(f"3. qc_catalog OK: {mc['total_models']} models / {mc['category_count']} categories; Brit 2203 -> hash 1001")
+        print(f"3. cortex_catalog OK: {mc['total_models']} models / {mc['category_count']} categories; Brit 2203 -> hash 1001")
 
-        # 4. qc_audio devices
-        audio_resp = call_tool(proc, 5, "qc_audio", {"action": "devices"})
-        assert not audio_resp["result"].get("isError"), f"qc_audio error: {audio_resp}"
+        # 4. cortex_audio devices
+        audio_resp = call_tool(proc, 5, "cortex_audio", {"action": "devices"})
+        assert not audio_resp["result"].get("isError"), f"cortex_audio error: {audio_resp}"
         audio_data = json.loads(audio_resp["result"]["content"][0]["text"])
         dev_names = [d["name"] for d in audio_data["devices"]]
-        qc_audio_present = any("Quad Cortex" in n for n in dev_names)
-        print(f"4. qc_audio(devices) OK ({len(dev_names)} devices, Quad Cortex audio present={qc_audio_present})")
+        cortex_audio_present = any("Quad Cortex" in n for n in dev_names)
+        print(f"4. cortex_audio(devices) OK ({len(dev_names)} devices, Quad Cortex audio present={cortex_audio_present})")
 
         # 5. Live hardware check (read-only): connect -> status -> get_preset -> disconnect
-        conn_resp = call_tool(proc, 6, "qc_device", {"action": "connect"}, timeout=20.0)
+        conn_resp = call_tool(proc, 6, "cortex_device", {"action": "connect"}, timeout=20.0)
         conn_text = conn_resp["result"]["content"][0]["text"]
         if not conn_resp["result"].get("isError"):
             conn_data = json.loads(conn_text)
-            print("5a. Live qc_device(connect) OK:", json.dumps(conn_data))
+            print("5a. Live cortex_device(connect) OK:", json.dumps(conn_data))
 
-            status_resp = call_tool(proc, 7, "qc_device", {"action": "status"}, timeout=15.0)
+            status_resp = call_tool(proc, 7, "cortex_device", {"action": "status"}, timeout=15.0)
             assert not status_resp["result"].get("isError"), f"status failed: {status_resp}"
             st = json.loads(status_resp["result"]["content"][0]["text"])
             print(
-                f"5b. Live qc_device(status) OK: state={st['connection']['state']}, "
+                f"5b. Live cortex_device(status) OK: state={st['connection']['state']}, "
                 f"firmware={st.get('device_info', {}).get('firmware')}, "
                 f"tempo_present={st.get('tempo') is not None}"
             )
 
-            preset_resp = call_tool(proc, 8, "qc_preset", {"action": "get"}, timeout=15.0)
-            assert not preset_resp["result"].get("isError"), f"qc_preset(get) failed: {preset_resp}"
+            preset_resp = call_tool(proc, 8, "cortex_preset", {"action": "get"}, timeout=15.0)
+            assert not preset_resp["result"].get("isError"), f"cortex_preset(get) failed: {preset_resp}"
             pr = json.loads(preset_resp["result"]["content"][0]["text"])
-            print(f"5c. Live qc_preset(get) OK: name={pr.get('name')!r}, chains={len(pr.get('chains', []))}")
+            print(f"5c. Live cortex_preset(get) OK: name={pr.get('name')!r}, chains={len(pr.get('chains', []))}")
 
-            disc_resp = call_tool(proc, 9, "qc_device", {"action": "disconnect"}, timeout=10.0)
+            disc_resp = call_tool(proc, 9, "cortex_device", {"action": "disconnect"}, timeout=10.0)
             assert not disc_resp["result"].get("isError"), f"disconnect failed: {disc_resp}"
-            print("5d. Live qc_device(disconnect) OK")
+            print("5d. Live cortex_device(disconnect) OK")
         else:
-            print(f"5. Live qc_device(connect) skipped/returned error: {conn_text}", file=sys.stderr)
+            print(f"5. Live cortex_device(connect) skipped/returned error: {conn_text}", file=sys.stderr)
             sys.exit(2)
 
         # 6. Check live RSS memory
